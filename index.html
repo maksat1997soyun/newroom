@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kämil Bilim — Escape Room</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;900&family=Nunito:wght@400;600;700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --fire: #FF6B00;
+  --sun: #FFB800;
+  --glow: #FFD966;
+  --dark-bg: #0D1117;
+  --panel: #161B22;
+  --panel2: #1F2937;
+  --border: #2D3748;
+  --accent: #FF6B00;
+  --mint: #10B981;
+  --danger: #EF4444;
+  --sky: #38BDF8;
+  --text: #F1F5F9;
+  --muted: #94A3B8;
+}
+
+html, body {
+  min-height: 100vh;
+  font-family: 'Nunito', sans-serif;
+  background: var(--dark-bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ── SHARED BACKGROUND ── */
+.bg-layer {
+  position: fixed; inset: 0; z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Desert horizon glow */
+.horizon {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 45%;
+  background: linear-gradient(0deg, rgba(255,107,0,0.18) 0%, rgba(255,184,0,0.08) 50%, transparent 100%);
+}
+
+/* Animated sun setting */
+.desert-sun {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFD966 0%, #FF8C00 55%, transparent 75%);
+  filter: blur(2px);
+  animation: sun-breathe 4s ease-in-out infinite;
+  opacity: 0.6;
+}
+@keyframes sun-breathe {
+  0%,100% { transform: translateX(-50%) scale(1); opacity: 0.6; }
+  50%      { transform: translateX(-50%) scale(1.06); opacity: 0.75; }
+}
+
+/* Stars */
+.stars {
+  position: absolute; inset: 0;
+}
+.star-dot {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,100% { opacity: 0.2; }
+  50%      { opacity: 1; }
+}
+
+/* Sand dunes at bottom */
+.dune {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 120px;
+}
+.dune svg { width: 100%; height: 100%; }
+
+/* ── LOCK SCREEN ── */
+#lockScreen {
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.lock-box {
+  background: linear-gradient(145deg, #1a2035, #0f1623);
+  border: 1px solid rgba(255,107,0,0.35);
+  border-radius: 28px;
+  padding: 44px 36px 40px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 0 60px rgba(255,107,0,0.12), 0 30px 60px rgba(0,0,0,0.5);
+  position: relative;
+  animation: appear 0.6s cubic-bezier(.4,0,.2,1);
+}
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.93) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Decorative corner lines */
+.lock-box::before, .lock-box::after {
+  content: '';
+  position: absolute;
+  width: 28px; height: 28px;
+  border-color: var(--fire);
+  border-style: solid;
+  opacity: 0.6;
+}
+.lock-box::before { top: 14px; left: 14px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+.lock-box::after  { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+/* Lock icon animated */
+.lock-icon-wrap {
+  position: relative;
+  margin-bottom: 20px;
+  display: inline-block;
+}
+.lock-svg {
+  width: 80px; height: 80px;
+  filter: drop-shadow(0 0 16px rgba(255,107,0,0.6));
+  animation: lock-float 3s ease-in-out infinite;
+}
+@keyframes lock-float {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+.lock-glow-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,107,0,0.3);
+  animation: ring-pulse 2s ease-in-out infinite;
+}
+@keyframes ring-pulse {
+  0%,100% { transform: scale(1); opacity: 0.4; }
+  50%      { transform: scale(1.12); opacity: 0.9; }
+}
+
+.escape-tag {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--fire);
+  
+  margin-bottom: 6px;
+  display: block;
+}
+.lock-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(32px, 8vw, 48px);
+  letter-spacing: 2px;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.lock-title span { color: var(--sun); }
+.lock-subtitle {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 28px;
+  line-height: 1.5;
+}
+
+/* Code input area */
+.code-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--fire);
+  
+  margin-bottom: 14px;
+}
+
+.code-inputs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.code-char {
+  width: 48px; height: 60px;
+  background: rgba(255,107,0,0.08);
+  border: 2px solid rgba(255,107,0,0.3);
+  border-radius: 12px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px;
+  color: var(--sun);
+  text-align: center;
+  outline: none;
+  caret-color: var(--fire);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  
+}
+.code-char:focus {
+  border-color: var(--fire);
+  background: rgba(255,107,0,0.14);
+  box-shadow: 0 0 0 3px rgba(255,107,0,0.18);
+}
+.code-char.filled {
+  border-color: var(--sun);
+  background: rgba(255,184,0,0.12);
+}
+.code-char.error-shake {
+  animation: shake 0.38s ease;
+  border-color: var(--danger) !important;
+  background: rgba(239,68,68,0.12) !important;
+}
+.code-char.success-glow {
+  border-color: var(--mint) !important;
+  background: rgba(16,185,129,0.15) !important;
+  box-shadow: 0 0 16px rgba(16,185,129,0.4) !important;
+}
+@keyframes shake {
+  0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}
+}
+
+.hint-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 22px;
+  min-height: 18px;
+  transition: color 0.2s;
+}
+.hint-hint.error { color: var(--danger); }
+.hint-hint.success { color: var(--mint); }
+
+.enter-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--fire), #FF8C00);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.22s;
+  box-shadow: 0 8px 24px rgba(255,107,0,0.4);
+  position: relative;
+  overflow: hidden;
+}
+.enter-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+}
+.enter-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(255,107,0,0.55);
+}
+
+.season-clue {
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: rgba(255,184,0,0.07);
+  border: 1px solid rgba(255,184,0,0.2);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.season-clue strong { color: var(--glow); }
+
+/* Unlock animation overlay */
+#unlockAnim {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at center, rgba(255,184,0,0.15), rgba(0,0,0,0.8));
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+}
+#unlockAnim.show { display: flex; animation: fade-in-fast 0.4s ease; }
+@keyframes fade-in-fast { from { opacity: 0; } to { opacity: 1; } }
+.unlock-burst {
+  font-size: 80px;
+  animation: burst 0.6s cubic-bezier(.4,0,.2,1);
+}
+@keyframes burst {
+  0%   { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+  70%  { transform: scale(1.15) rotate(5deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.unlock-msg {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 36px;
+  letter-spacing: 3px;
+  color: var(--sun);
+  text-align: center;
+}
+
+/* ── QUIZ SCREEN ── */
+#quizScreen {
+  display: none;
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px 60px;
+}
+
+/* Top bar */
+.quiz-topbar {
+  width: 100%; max-width: 660px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.logo-pill {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,107,0,0.12);
+  border: 1px solid rgba(255,107,0,0.3);
+  border-radius: 50px;
+  padding: 8px 18px 8px 10px;
+}
+.logo-k {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--fire), var(--sun));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; color: white;
+  box-shadow: 0 4px 12px rgba(255,107,0,0.4);
+}
+.logo-label { font-weight: 700; font-size: 13px; color: var(--text); line-height: 1.2; }
+.logo-label small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; }
+
+.event-pill {
+  background: rgba(255,184,0,0.1);
+  border: 1px solid rgba(255,184,0,0.3);
+  border-radius: 50px;
+  padding: 8px 16px;
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 2px;
+  font-size: 14px;
+  color: var(--sun);
+}
+
+/* Progress */
+.prog-wrap {
+  width: 100%; max-width: 660px;
+  margin-bottom: 18px;
+}
+.prog-meta {
+  display: flex; justify-content: space-between;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  margin-bottom: 8px;
+}
+.prog-meta span { color: var(--sun); }
+.prog-track {
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px; height: 8px; overflow: hidden;
+}
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--fire), var(--sun));
+  border-radius: 8px;
+  transition: width 0.5s cubic-bezier(.4,2,.6,1);
+  box-shadow: 0 0 10px rgba(255,184,0,0.5);
+}
+
+/* Question card */
+.q-card {
+  background: linear-gradient(145deg, #1a2035, #0f1623);
+  border: 1px solid rgba(255,107,0,0.25);
+  border-radius: 24px;
+  padding: 32px 28px 28px;
+  width: 100%; max-width: 660px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,107,0,0.08);
+  position: relative;
+  animation: q-in 0.4s cubic-bezier(.4,0,.2,1);
+}
+.q-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 28px; right: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--fire), transparent);
+  border-radius: 2px;
+}
+@keyframes q-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.q-eyebrow {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--fire);
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.q-eyebrow::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255,107,0,0.2);
+}
+
+.q-text {
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(15px, 3vw, 18px);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.55;
+  margin-bottom: 26px;
+}
+
+/* Options */
+.options-grid { display: flex; flex-direction: column; gap: 11px; }
+
+.opt-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px; font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  width: 100%;
+  transition: all 0.2s;
+}
+.opt-btn:hover:not(:disabled) {
+  background: rgba(255,107,0,0.1);
+  border-color: rgba(255,107,0,0.45);
+  transform: translateX(5px);
+}
+.opt-letter {
+  min-width: 34px; height: 34px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px; color: var(--muted);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.opt-btn:hover:not(:disabled) .opt-letter {
+  background: var(--fire);
+  border-color: var(--fire);
+  color: white;
+}
+
+/* Answer states */
+.opt-btn.correct { background: rgba(16,185,129,0.15) !important; border-color: var(--mint) !important; animation: pop 0.35s ease; }
+.opt-btn.correct .opt-letter { background: var(--mint); border-color: var(--mint); color: white; }
+.opt-btn.wrong { background: rgba(239,68,68,0.12) !important; border-color: var(--danger) !important; animation: shake 0.35s ease; }
+.opt-btn.wrong .opt-letter { background: var(--danger); border-color: var(--danger); color: white; }
+.opt-btn.reveal { background: rgba(16,185,129,0.08) !important; border-color: rgba(16,185,129,0.4) !important; }
+.opt-btn.reveal .opt-letter { background: rgba(16,185,129,0.3); border-color: var(--mint); color: var(--mint); }
+.opt-btn:disabled { cursor: not-allowed; }
+@keyframes pop { 0%,100%{transform:scale(1)}40%{transform:scale(1.03) translateX(5px)} }
+
+/* Feedback */
+.feedback-bar {
+  margin-top: 18px;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; gap: 10px;
+  animation: slide-up 0.3s ease;
+  display: none;
+}
+.feedback-bar.correct { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.3); }
+.feedback-bar.wrong { background: rgba(239,68,68,0.12); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.3); }
+@keyframes slide-up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.next-btn {
+  display: none;
+  margin-top: 18px;
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--fire), #FF8C00);
+  border: none; border-radius: 14px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700; font-size: 15px;
+  color: white; cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 6px 20px rgba(255,107,0,0.35);
+}
+.next-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(255,107,0,0.5); }
+.next-btn.show { display: block; animation: slide-up 0.3s ease; }
+
+/* ── RESULTS SCREEN ── */
+#resultsScreen {
+  display: none;
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 16px 60px;
+}
+
+.res-card {
+  background: linear-gradient(145deg, #1a2035, #0f1623);
+  border: 1px solid rgba(255,107,0,0.3);
+  border-radius: 28px;
+  padding: 44px 32px 36px;
+  max-width: 520px; width: 100%;
+  text-align: center;
+  box-shadow: 0 30px 70px rgba(0,0,0,0.5), 0 0 60px rgba(255,107,0,0.08);
+  animation: appear 0.5s ease;
+  position: relative;
+}
+.res-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 40px; right: 40px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sun), transparent);
+}
+
+.trophy-anim { font-size: 70px; animation: trophy-bounce 1.2s ease infinite alternate; margin-bottom: 4px; }
+@keyframes trophy-bounce { from{transform:translateY(0) rotate(-3deg)} to{transform:translateY(-10px) rotate(3deg)} }
+
+.res-event-tag {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 4px;
+  font-size: 12px;
+  color: var(--fire);
+  margin-bottom: 14px;
+}
+
+/* Score ring */
+.score-ring-wrap {
+  position: relative;
+  width: 140px; height: 140px;
+  margin: 0 auto 22px;
+}
+.score-ring-wrap svg {
+  position: absolute; inset: 0;
+  transform: rotate(-90deg);
+}
+.score-center {
+  position: relative; z-index: 1;
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.score-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 46px;
+  color: var(--text);
+  line-height: 1;
+}
+.score-denom {
+  font-size: 13px; font-weight: 700;
+  color: var(--muted);
+}
+
+.res-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 30px; letter-spacing: 2px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.res-msg {
+  color: var(--muted); font-size: 14px;
+  line-height: 1.6; margin-bottom: 24px;
+}
+
+.stats-row {
+  display: flex; justify-content: center; gap: 14px;
+  margin-bottom: 22px; flex-wrap: wrap;
+}
+.stat-box {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  min-width: 85px;
+}
+.stat-box .snum {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 34px;
+}
+.stat-box .slbl {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1px; 
+  color: var(--muted); margin-top: 2px;
+}
+.snum.c { color: var(--mint); }
+.snum.w { color: var(--danger); }
+.snum.t { color: var(--sun); }
+
+.motive-strip {
+  background: linear-gradient(135deg, rgba(255,107,0,0.15), rgba(255,184,0,0.12));
+  border: 1px solid rgba(255,184,0,0.25);
+  border-radius: 14px;
+  padding: 15px 18px;
+  font-weight: 800; font-size: 14px;
+  color: var(--glow);
+  margin-bottom: 26px;
+  line-height: 1.5;
+}
+
+.restart-btn {
+  background: linear-gradient(135deg, var(--fire), #FF8C00);
+  color: white; border: none; border-radius: 14px;
+  padding: 15px 44px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700; font-size: 16px;
+  cursor: pointer; transition: all 0.22s;
+  box-shadow: 0 8px 24px rgba(255,107,0,0.4);
+}
+.restart-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(255,107,0,0.55); }
+
+/* Confetti */
+.confetti-piece {
+  position: fixed;
+  border-radius: 3px;
+  z-index: 200;
+  animation: cffall linear forwards;
+  pointer-events: none;
+}
+@keyframes cffall {
+  0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(800deg); opacity: 0; }
+}
+
+/* Sand particles */
+.sand {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  pointer-events: none; z-index: 0;
+  overflow: hidden; height: 80px;
+}
+
+@media (max-width: 480px) {
+  .lock-box { padding: 34px 22px 30px; }
+  .code-char { width: 42px; height: 54px; font-size: 24px; }
+  .q-card { padding: 24px 18px; }
+  .res-card { padding: 34px 22px 28px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Shared background -->
+<div class="bg-layer">
+  <div class="desert-sun"></div>
+  <div class="horizon"></div>
+  <div class="stars" id="starsContainer"></div>
+  <div class="dune">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,80 C180,20 360,100 540,60 C720,20 900,90 1080,50 C1260,10 1380,70 1440,50 L1440,120 L0,120 Z" fill="rgba(255,107,0,0.08)"/>
+      <path d="M0,95 C240,50 480,105 720,80 C960,55 1200,100 1440,75 L1440,120 L0,120 Z" fill="rgba(255,184,0,0.05)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ══ LOCK SCREEN ══ -->
+<div id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-icon-wrap">
+      <div class="lock-glow-ring"></div>
+      <svg class="lock-svg" viewBox="0 0 80 80" fill="none">
+        <rect x="14" y="34" width="52" height="38" rx="8" fill="url(#lg1)" opacity="0.95"/>
+        <path d="M26 34V26C26 17.16 33.16 10 42 10 50.84 10 58 17.16 58 26V34" stroke="#FF6B00" stroke-width="5" stroke-linecap="round" id="lockArch"/>
+        <circle cx="40" cy="54" r="6" fill="#0D1117" opacity="0.7"/>
+        <rect x="37" y="54" width="6" height="9" rx="3" fill="#0D1117" opacity="0.7"/>
+        <defs>
+          <linearGradient id="lg1" x1="14" y1="34" x2="66" y2="72" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FF6B00"/>
+            <stop offset="1" stop-color="#FF8C00"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+
+    <span class="escape-tag">🔐 Kämil Bilim • Balkanabat</span>
+    <h1 class="lock-title">ESCAPE<br><span>ROOM</span></h1>
+    <p class="lock-subtitle">Içeri girmek üçin gizlin san kodyny<br>dogry girizip geç!</p>
+
+    <div class="code-label">🔢 Gizlin Kody Giriziň</div>
+
+    <div class="code-inputs" id="codeInputs">
+      <input class="code-char" maxlength="1" id="c0" autocomplete="off" spellcheck="false">
+      <input class="code-char" maxlength="1" id="c1" autocomplete="off" spellcheck="false">
+      <input class="code-char" maxlength="1" id="c2" autocomplete="off" spellcheck="false">
+      <input class="code-char" maxlength="1" id="c3" autocomplete="off" spellcheck="false">
+      <input class="code-char" maxlength="1" id="c4" autocomplete="off" spellcheck="false">
+      <input class="code-char" maxlength="1" id="c5" autocomplete="off" spellcheck="false">
+    </div>
+
+    <p class="hint-hint" id="hintMsg">6 sandan ybarat kod</p>
+
+    <button class="enter-btn" onclick="checkCode()">🔓 Açyp Gör</button>
+
+    <div class="season-clue">
+      <strong>🔢 Taýp:</strong> Bu san kody tomus çäresine ýörite taýýarlandy. Ony guramaçylardan öwrenip bilersiň!
+    </div>
+  </div>
+</div>
+
+<!-- Unlock animation -->
+<div id="unlockAnim">
+  <div class="unlock-burst">🔓</div>
+  <div class="unlock-msg">GIRIŞ AÇYLDY!</div>
+</div>
+
+<!-- ══ QUIZ SCREEN ══ -->
+<div id="quizScreen">
+  <div class="quiz-topbar">
+    <div class="logo-pill">
+      <div class="logo-k">K</div>
+      <div class="logo-label">Kämil Bilim <small>Balkanabat</small></div>
+    </div>
+    <div class="event-pill">🚪 ESCAPE ROOM</div>
+  </div>
+
+  <div class="prog-wrap">
+    <div class="prog-meta">
+      <span id="progText">Sorag 1 / 10</span>
+      <span id="scoreText">⭐ 0 dogry</span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="q-card" id="qCard">
+    <div class="q-eyebrow" id="qEyebrow">☀️ SORAG 1</div>
+    <div class="q-text" id="qText"></div>
+    <div class="options-grid" id="optGrid"></div>
+    <div class="feedback-bar" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQ()">Indiki →</button>
+  </div>
+</div>
+
+<!-- ══ RESULTS SCREEN ══ -->
+<div id="resultsScreen">
+  <div class="res-card">
+    <div class="trophy-anim" id="trophyEmoji">🏆</div>
+    <div class="res-event-tag">🚪 ESCAPE ROOM • KÄMIL BİLİM BALKANABAT</div>
+
+    <div class="score-ring-wrap">
+      <svg width="140" height="140">
+        <circle cx="70" cy="70" r="58" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="13"/>
+        <circle cx="70" cy="70" r="58" fill="none" stroke="url(#rg)" stroke-width="13"
+          stroke-linecap="round" stroke-dasharray="364.4" id="ringArc" stroke-dashoffset="364.4"/>
+        <defs>
+          <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#FF6B00"/>
+            <stop offset="100%" stop-color="#FFB800"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="score-center">
+        <div class="score-num" id="finalNum">0</div>
+        <div class="score-denom">/ 10</div>
+      </div>
+    </div>
+
+    <div class="res-title" id="resTitle">Netije!</div>
+    <div class="res-msg" id="resMsg"></div>
+
+    <div class="stats-row">
+      <div class="stat-box"><div class="snum c" id="cCount">0</div><div class="slbl">✅ Dogry</div></div>
+      <div class="stat-box"><div class="snum w" id="wCount">0</div><div class="slbl">❌ Ýalňyş</div></div>
+      <div class="stat-box"><div class="snum t">10</div><div class="slbl">📝 Jemi</div></div>
+    </div>
+
+    <div class="motive-strip" id="motiveStrip"></div>
+    <button class="restart-btn" onclick="fullRestart()">🔄 Täzeden Oýna!</button>
+  </div>
+</div>
+
+<script>
+/* ── Stars ── */
+(function() {
+  const c = document.getElementById('starsContainer');
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('div');
+    s.className = 'star-dot';
+    const sz = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*65}%;left:${Math.random()*100}%;animation-duration:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+    c.appendChild(s);
+  }
+})();
+
+/* ── Code lock ── */
+const SECRET = '159357';
+const inputs = [0,1,2,3,4,5].map(i => document.getElementById('c'+i));
+
+inputs.forEach((inp, i) => {
+  inp.addEventListener('input', e => {
+    inp.value = inp.value.replace(/[^0-9]/g,'');
+    inp.classList.toggle('filled', inp.value.length > 0);
+    if (inp.value && i < 5) inputs[i+1].focus();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i-1].focus();
+    if (e.key === 'Enter') checkCode();
+  });
+});
+inputs[0].focus();
+
+function checkCode() {
+  const entered = inputs.map(i => i.value.toUpperCase()).join('');
+  if (entered.length < 6) {
+    setHint('⚠️ 6 san giriziň!', 'error');
+    return;
+  }
+  if (entered === SECRET) {
+    inputs.forEach(i => i.classList.add('success-glow'));
+    setHint('✅ Dogry! Giriş açylýar…', 'success');
+    showUnlockAnim();
+  } else {
+    inputs.forEach(i => { i.classList.add('error-shake'); i.classList.remove('filled'); });
+    setTimeout(() => inputs.forEach(i => { i.classList.remove('error-shake'); }), 400);
+    setHint('❌ Ýalňyş kod! Täzeden synanyş.', 'error');
+    inputs.forEach(i => i.value = '');
+    inputs[0].focus();
+  }
+}
+
+function setHint(msg, cls) {
+  const h = document.getElementById('hintMsg');
+  h.textContent = msg;
+  h.className = 'hint-hint ' + (cls||'');
+}
+
+function showUnlockAnim() {
+  const overlay = document.getElementById('unlockAnim');
+  overlay.classList.add('show');
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('quizScreen').style.display = 'flex';
+    loadQ();
+  }, 1800);
+}
+
+/* ── Quiz ── */
+const questions = [
+  { q: "Iňlis dili Berdi mugallymyň nomeri haýsy?",
+    opts: ["+993 62 95 82 86","+993 62 95 81 86","+993 62 95 82 83","+993 62 95 82 81"], ans: 0 },
+  { q: "Awtomenzilde takyk ugryndan haýsy ugur bar?",
+    opts: ["Rus dili kursy","Iňlis dili kursy","Kompýuter kursy","Programirlenme kursy"], ans: 2 },
+  { q: "Kämil Bilimiň açylanyna şu ýyl näçe ýyl bolýar?",
+    opts: ["5 ýyl","4 ýyl","3 ýyl","2 ýyl"], ans: 1 },
+  { q: "TOEFL kabinetiniň nomeri haýsy?",
+    opts: ["A1 otagy","A7 otagy","A12 otagy","A5 otagy"], ans: 0 },
+  { q: "Tomus paslynda näçe sagatdan okadylýar?",
+    opts: ["2 sagat 40 min","2.5 sagat 40 min","3 sagat 40 min","4 sagat 40 min"], ans: 3 },
+  { q: "Döwlet mugallymyň telefonynyň modeli näme?",
+    opts: ["Redmi","iPhone","Xiaomi","Infinix"], ans: 2 },
+  { q: "Kämil Bilimiň logasynda haýsy harp bar?",
+    opts: ["A","L","K","J"], ans: 2 },
+  { q: "A1 kabinetda esasan iňlis dilinde haýsy derejeden okadylýar?",
+    opts: ["Upper","Beginner","TOEFL","Elementary"], ans: 2 },
+  { q: "Şu hepdäniň dynç güni Balkan welaýatynyň çäginde nirde Kämil Bilimiň täze nokady açylýar?",
+    opts: ["Türkmenbaşy","Hazar","Gumdag","Jebel"], ans: 0 },
+  { q: "Kämil Bilim haýsy ýylda açyldy?",
+    opts: ["2021-nji ýyl","2023-nji ýyl","2025-nji ýyl","2022-nji ýyl"], ans: 3 }
+];
+
+const LETTERS = ['A','B','C','D'];
+let cur = 0, score = 0, answered = false;
+
+function loadQ() {
+  answered = false;
+  const q = questions[cur];
+  document.getElementById('qEyebrow').textContent = `☀️ SORAG ${cur+1}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('progText').textContent = `Sorag ${cur+1} / 10`;
+  document.getElementById('scoreText').textContent = `⭐ ${score} dogry`;
+  document.getElementById('progFill').style.width = `${(cur/10)*100}%`;
+
+  const grid = document.getElementById('optGrid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${LETTERS[i]}</span>${opt}`;
+    btn.onclick = () => pick(i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('feedback').style.display = 'none';
+  const nb = document.getElementById('nextBtn');
+  nb.classList.remove('show');
+  nb.textContent = cur === 9 ? '🏆 Netijäni gör!' : 'Indiki →';
+
+  // Re-trigger animation
+  const card = document.getElementById('qCard');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'q-in 0.4s cubic-bezier(.4,0,.2,1)';
+}
+
+function pick(chosen) {
+  if (answered) return;
+  answered = true;
+  const q = questions[cur];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  if (chosen === q.ans) {
+    btns[chosen].classList.add('correct');
+    score++;
+    const cheers = ['🎯 Ajaýyp!','🌟 Berekella!','🔥 Superr!','💪 Dogry!','⭐ Harika!'];
+    fb.className = 'feedback-bar correct';
+    fb.innerHTML = cheers[Math.floor(Math.random()*cheers.length)];
+  } else {
+    btns[chosen].classList.add('wrong');
+    btns[q.ans].classList.add('reveal');
+    fb.className = 'feedback-bar wrong';
+    fb.innerHTML = `❌ Dogry jogap: <strong>${q.opts[q.ans]}</strong>`;
+  }
+  fb.style.display = 'flex';
+  document.getElementById('scoreText').textContent = `⭐ ${score} dogry`;
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function nextQ() {
+  cur++;
+  if (cur < 10) loadQ();
+  else showResults();
+}
+
+function showResults() {
+  document.getElementById('quizScreen').style.display = 'none';
+  const rs = document.getElementById('resultsScreen');
+  rs.style.display = 'flex';
+
+  document.getElementById('finalNum').textContent = score;
+  document.getElementById('cCount').textContent = score;
+  document.getElementById('wCount').textContent = 10 - score;
+
+  // Animate ring
+  const circ = 364.4;
+  setTimeout(() => {
+    document.getElementById('ringArc').style.transition = 'stroke-dashoffset 1.4s ease';
+    document.getElementById('ringArc').style.strokeDashoffset = circ - (score/10)*circ;
+  }, 200);
+
+  let trophy, title, msg, motive;
+  if (score === 10) {
+    trophy='🏆'; title='Kämil Netije!';
+    msg='Ähli 10 soragy dogry jogapladyň! Sen hakyky Escape Room çempionysyň!';
+    motive='🌟 10/10! Kämil Bilimde bilim almak seni çempion etdi. Berekella!';
+    spawnConfetti();
+  } else if (score >= 8) {
+    trophy='🥇'; title='Ajaýyp Oýunçy!';
+    msg=`${score}/10 dogry! Bilim derejeň gaty ýokary. Az kem çempionlykdan geçdiň!`;
+    motive='🔥 Güýçlüsiň! Ýene birnäçe soragymyzy gaýtalaň, 10/10 alarsyň!';
+    spawnConfetti();
+  } else if (score >= 6) {
+    trophy='🥈'; title='Gowy Oýunçy!';
+    msg=`${score}/10 dogry. Köp zat bilýäňiz, ýöne heniz öwrenmeli zatlar bar!`;
+    motive='💡 Şu ýere geldiň — indi has öňe git! Kämil Bilim seniň ýoluňda!';
+  } else if (score >= 4) {
+    trophy='🥉'; title='Synanyşdyň!';
+    msg=`${score}/10 dogry. Gowy başlangyç, ýöne has köp öwrenmeli zatlaryň bar!`;
+    motive='📚 Her gün biraz öwren — ertir çempion bolarsyň!';
+  } else {
+    trophy='💪'; title='Ýüregiňi Ýitirme!';
+    msg=`${score}/10 dogry. Bu gezek kyn boldy, ýöne synanyşmagy dowam et!`;
+    motive='🌱 Her uly ýeňiş kiçi ädimden başlanýar. Kämil Bilim seni goldaýar!';
+  }
+
+  document.getElementById('trophyEmoji').textContent = trophy;
+  document.getElementById('resTitle').textContent = title;
+  document.getElementById('resMsg').textContent = msg;
+  document.getElementById('motiveStrip').textContent = motive;
+}
+
+function spawnConfetti() {
+  const cols = ['#FF6B00','#FFB800','#FFD966','#10B981','#38BDF8','#EF4444','#F97316'];
+  for (let i = 0; i < 70; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      const sz = 7 + Math.random()*8;
+      el.style.cssText = `left:${Math.random()*100}vw;width:${sz}px;height:${sz}px;background:${cols[Math.floor(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'3px'};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*0.8}s`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 6000);
+    }, i * 35);
+  }
+}
+
+function fullRestart() {
+  cur = 0; score = 0; answered = false;
+  document.getElementById('ringArc').style.transition = 'none';
+  document.getElementById('ringArc').style.strokeDashoffset = '364.4';
+  document.getElementById('resultsScreen').style.display = 'none';
+  document.getElementById('quizScreen').style.display = 'flex';
+  loadQ();
+}
+</script>
+</body>
+</html>
