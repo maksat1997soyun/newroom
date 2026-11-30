@@ -661,6 +661,10 @@ html, body {
   overflow: hidden; height: 80px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 @media (max-width: 480px) {
   .lock-box { padding: 34px 22px 30px; }
   .code-char { width: 42px; height: 54px; font-size: 24px; }
@@ -710,12 +714,12 @@ html, body {
     <div class="code-label">🔢 Gizlin Kody Giriziň</div>
 
     <div class="code-inputs" id="codeInputs">
-      <input class="code-char" maxlength="1" id="c0" autocomplete="off" spellcheck="false">
-      <input class="code-char" maxlength="1" id="c1" autocomplete="off" spellcheck="false">
-      <input class="code-char" maxlength="1" id="c2" autocomplete="off" spellcheck="false">
-      <input class="code-char" maxlength="1" id="c3" autocomplete="off" spellcheck="false">
-      <input class="code-char" maxlength="1" id="c4" autocomplete="off" spellcheck="false">
-      <input class="code-char" maxlength="1" id="c5" autocomplete="off" spellcheck="false">
+      <input class="code-char" inputmode="numeric" pattern="[0-9]*" maxlength="1" id="c0" autocomplete="off" spellcheck="false">
+      <input class="code-char" inputmode="numeric" pattern="[0-9]*" maxlength="1" id="c1" autocomplete="off" spellcheck="false">
+      <input class="code-char" inputmode="numeric" pattern="[0-9]*" maxlength="1" id="c2" autocomplete="off" spellcheck="false">
+      <input class="code-char" inputmode="numeric" pattern="[0-9]*" maxlength="1" id="c3" autocomplete="off" spellcheck="false">
+      <input class="code-char" inputmode="numeric" pattern="[0-9]*" maxlength="1" id="c4" autocomplete="off" spellcheck="false">
+      <input class="code-char" inputmode="numeric" pattern="[0-9]*" maxlength="1" id="c5" autocomplete="off" spellcheck="false">
     </div>
 
     <p class="hint-hint" id="hintMsg">6 sandan ybarat kod</p>
@@ -723,7 +727,7 @@ html, body {
     <button class="enter-btn" onclick="checkCode()">🔓 Açyp Gör</button>
 
     <div class="season-clue">
-      <strong>🔢 Taýp:</strong> Bu san kody tomus çäresine ýörite taýýarlandy. Ony guramaçylardan öwrenip bilersiň!
+      <strong>💡 Maslahat:</strong> Bu san kody tomus çäresine ýörite taýýarlandy. Ony guramaçylardan öwrenip bilersiň!
     </div>
   </div>
 </div>
@@ -767,7 +771,7 @@ html, body {
 <div id="resultsScreen">
   <div class="res-card">
     <div class="trophy-anim" id="trophyEmoji">🏆</div>
-    <div class="res-event-tag">🚪 ESCAPE ROOM • KÄMIL BİLİM BALKANABAT</div>
+    <div class="res-event-tag">🚪 ESCAPE ROOM • KÄMIL BILIM BALKANABAT</div>
 
     <div class="score-ring-wrap">
       <svg width="140" height="140">
@@ -815,7 +819,9 @@ html, body {
 })();
 
 /* ── Code lock ── */
-const SECRET = '159357';
+// Kodyň özi däl-de, SHA-256 heşi saklanýar
+const SECRET_HASH = 'ba723435a66e490530c3efdfeac868e06fde6e35dcc43fa8528fb1b2c9411ef5';
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 const inputs = [0,1,2,3,4,5].map(i => document.getElementById('c'+i));
 
 inputs.forEach((inp, i) => {
@@ -829,15 +835,22 @@ inputs.forEach((inp, i) => {
     if (e.key === 'Enter') checkCode();
   });
 });
+inputs.forEach(inp => inp.addEventListener('paste', e => {
+  e.preventDefault();
+  const digits = (e.clipboardData.getData('text') || '').replace(/[^0-9]/g,'').slice(0,6).split('');
+  digits.forEach((d, j) => { inputs[j].value = d; inputs[j].classList.add('filled'); });
+  inputs[Math.min(digits.length, 5)].focus();
+  if (digits.length === 6) checkCode();
+}));
 inputs[0].focus();
 
-function checkCode() {
-  const entered = inputs.map(i => i.value.toUpperCase()).join('');
+async function checkCode() {
+  const entered = inputs.map(i => i.value).join('');
   if (entered.length < 6) {
     setHint('⚠️ 6 san giriziň!', 'error');
     return;
   }
-  if (entered === SECRET) {
+  if (await sha256(entered) === SECRET_HASH) {
     inputs.forEach(i => i.classList.add('success-glow'));
     setHint('✅ Dogry! Giriş açylýar…', 'success');
     showUnlockAnim();
